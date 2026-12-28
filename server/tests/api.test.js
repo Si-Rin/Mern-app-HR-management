@@ -10,6 +10,7 @@ import User from '../models/User.js';
 import Employee from '../models/Employee.js';
 import Department from '../models/Department.js';
 import Leave from '../models/Leave.js';
+import Teacher from '../models/Teacher.js';
 
 process.env.JWT_KEY = 'test-only-key-that-is-at-least-32-characters';
 
@@ -164,6 +165,53 @@ describe('salary', () => {
         const res = await request(app).get(`/api/salary/${alice.user._id}`).set(auth('alice')).expect(200);
         assert.equal(res.body.salaries.length, 1);
         await request(app).get(`/api/salary/${alice.user._id}`).set(auth('bob')).expect(403);
+    });
+});
+
+describe('teacher leave', () => {
+    test('a teacher can request leave and an admin can see and approve it', async () => {
+        const { user, token } = await makeUser('teacher');
+        await Teacher.create({
+            userId: user._id, teacherId: 'T9', grade: 'Professor', specialite: 'DB', department: department._id,
+        });
+        const mine = { Authorization: `Bearer ${token}` };
+        await request(app).post('/api/leave/add').set(mine).send({
+            leaveType: 'Annual Leave', startDate: '2026-03-01', endDate: '2026-03-02', reason: 'conference',
+        }).expect(201);
+        const own = await request(app).get(`/api/leave/${user._id}`).set(mine).expect(200);
+        const id = own.body.leaves[0]._id;
+        const all = await request(app).get('/api/leave').set(auth('admin')).expect(200);
+        assert.equal(all.body.leaves.find((l) => l._id === id).employeeId.employeeId, 'T9');
+        await request(app).get(`/api/leave/detail/${id}`).set(auth('alice')).expect(403);
+        await request(app).put(`/api/leave/${id}`).set(auth('admin')).send({ status: 'Approved' }).expect(200);
+    });
+});
+
+describe('dashboard', () => {
+    test('returns institute totals to admins and only personal figures to others', async () => {
+        const admin = await request(app).get('/api/dashboard').set(auth('admin')).expect(200);
+        assert.equal(admin.body.stats.employees, 2);
+        const mine = await request(app).get('/api/dashboard').set(auth('alice')).expect(200);
+        assert.equal(mine.body.stats.employees, undefined);
+        assert.equal(mine.body.stats.lastNetSalary, 1150);
+    });
+});
+
+describe('timetable', () => {
+    test('admins edit it, and only the owner or an admin can read it', async () => {
+        const { user, token } = await makeUser('teacher');
+        const teacher = await Teacher.create({
+            userId: user._id, teacherId: 'T10', grade: 'Professor', specialite: 'AI', department: department._id,
+        });
+        const mine = { Authorization: `Bearer ${token}` };
+        const slot = { teacherId: String(teacher._id), day: 'Lundi', time: '8:00-10:00', subject: 'Python', room: 'A1', group: 'G1' };
+        await request(app).post('/api/timetable/add').set(mine).send(slot).expect(403);
+        const added = await request(app).post('/api/timetable/add').set(auth('admin')).send(slot).expect(201);
+        await request(app).post('/api/timetable/add').set(auth('admin')).send(slot).expect(409);
+        const read = await request(app).get(`/api/timetable/${user._id}`).set(mine).expect(200);
+        assert.equal(read.body.slots.length, 1);
+        await request(app).get(`/api/timetable/${user._id}`).set(auth('teacher')).expect(403);
+        await request(app).delete(`/api/timetable/${added.body.slot._id}`).set(auth('admin')).expect(200);
     });
 });
 

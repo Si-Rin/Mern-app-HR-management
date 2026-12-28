@@ -3,6 +3,8 @@ import Teacher from '../models/Teacher.js';
 import User from '../models/User.js';
 import Department from '../models/Department.js';
 import Course from '../models/Course.js';
+import Leave from '../models/Leave.js';
+import Slot from '../models/Slot.js';
 import HttpError from '../utils/httpError.js';
 import { saveImage } from '../middleware/upload.js';
 import { assertSelfOrAdmin } from '../utils/roles.js';
@@ -94,6 +96,8 @@ export const updateTeacher = async (req, res) => {
 export const deleteTeacher = async (req, res) => {
     const teacher = await findTeacher(req.params.id);
     await User.findByIdAndDelete(teacher.userId);
+    await Leave.deleteMany({ teacherId: teacher._id });
+    await Slot.deleteMany({ teacherId: teacher._id });
     await teacher.deleteOne();
     res.json({ success: true, message: 'Teacher deleted' });
 };
