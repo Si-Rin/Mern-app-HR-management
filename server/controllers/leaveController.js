@@ -1,162 +1,49 @@
-import Leave from "../models/Leave.js";
-import Employee from "../models/Employee.js";
-const addLeave = async (req, res) => {
-  try {
-    const { userId, leaveType, startDate, endDate, reason } = req.body;
+import Leave from '../models/Leave.js';
+import Employee from '../models/Employee.js';
+import HttpError from '../utils/httpError.js';
+import { assertSelfOrAdmin } from '../utils/roles.js';
 
-    // Validate required fields
-    if (!userId || !leaveType || !startDate || !endDate || !reason) {
-      return res
-        .status(400)
-        .json({ success: false, error: "All fields are required" });
-    }
+const populateEmployee = (userFields) => ({
+    path: 'employeeId',
+    populate: [
+        { path: 'department', select: 'dep_name' },
+        { path: 'userId', select: userFields },
+    ],
+});
 
-    // Check if dates are valid
-    if (new Date(startDate) > new Date(endDate)) {
-      return res
-        .status(400)
-        .json({ success: false, error: "End date must be after start date" });
-    }
-
-    const employee = await Employee.findOne({ userId });
-
-    if (!employee) {
-      return res
-        .status(404)
-        .json({ success: false, error: "Employee not found" });
-    }
-
-    const newLeave = new Leave({
-      employeeId: employee._id,
-      leaveType,
-      startDate,
-      endDate,
-      reason,
-    });
-
-    await newLeave.save();
-    return res.status(200).json({ success: true });
-  } catch (error) {
-    console.error("Leave add error:", error.message);
-    return res
-      .status(500)
-      .json({
-        success: false,
-        error: "Server error while processing leave request",
-      });
-  }
+export const addLeave = async (req, res) => {
+    const employee = await Employee.findOne({ userId: req.user._id });
+    if (!employee) throw new HttpError(404, 'Employee not found');
+    await Leave.create({ ...req.body, employeeId: employee._id });
+    res.status(201).json({ success: true });
 };
-const getLeave = async (req, res) => {
-  try {
+
+// :id can be an employee id or a user id
+export const getLeave = async (req, res) => {
     const { id } = req.params;
-    let leaves = await Leave.find({employeeId: id})
-    if (!leaves || leaves.length === 0) {
-        const employee = await Employee.findOne({ userId: id });
-         leaves = await Leave.find({ employeeId: employee._id });    
-    }
-    return res.status(200).json({ success: true, leaves });
-  } catch (error) {
-    console.log(error.message);
-    return res
-      .status(500)
-      .json({
-        success: false,
-        error: "Server error while processing leave request",
-      });
-  }
+    const employee = (await Employee.findById(id)) ?? (await Employee.findOne({ userId: id }));
+    assertSelfOrAdmin(req.user, employee?.userId ?? id);
+    const leaves = employee ? await Leave.find({ employeeId: employee._id }) : [];
+    res.json({ success: true, leaves });
 };
-const getLeaves = async (req, res) => {
-  try {
-    const leaves = await Leave.find().populate({
-      path: "employeeId",
-      populate: [
-        { path: "department", select: "dep_name" },
-        {
-          path: "userId",
-          select: "name",
-        },
-      ],
-    });
-    return res.status(200).json({ success: true, leaves });
-  } catch (error) {
-    console.log(error.message);
-    return res
-      .status(500)
-      .json({
-        success: false,
-        error: "Server error while processing leave request",
-      });
-  }
-};
-const getLeaveDetail = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const leave = await Leave.findById({ _id: id }).populate({
-      path: "employeeId",
-      populate: [
-        { path: "department", select: "dep_name" },
-        {
-          path: "userId",
-          select: "name profileImage",
-        },
-      ],
-    });
-    return res.status(200).json({ success: true, leave });
-  } catch (error) {
-    console.log(error.message);
-    return res
-      .status(500)
-      .json({
-        success: false,
-        error: "Server error while processing leave request",
-      });
-  }
-};
-const updateLeave = async (req, res) => {
-    try {
-      const { id } = req.params;
-      const { status } = req.body;
-   
-      console.log("📥 Received request to update leave");
-      console.log("🆔 Leave ID:", id);
-      console.log("📌 New status:", status);
-      // 1. Find and update the leave
-      const leave = await Leave.findByIdAndUpdate(
-        id,
-        { status, updatedAt: Date.now() },
-        { new: true }
-      ).populate({
-        path: 'employeeId',
-        populate: [
-          { path: 'userId' },      // Populate the user details
-          { path: 'department' }   // Populate the department
-        ]
-      });
-  
-      // 2. Check if leave exists
-      if (!leave) {
-        return res.status(404).json({ success: false, error: "Leave not found" });
-      }
-  
-      // 3. Check if employee exists (NEW CHECK)
-      if (!leave.employeeId) {
-        return res.status(400).json({ 
-          success: false, 
-          error: "Employee not found for this leave request" 
-        });
-      }
-  
-      // 4. Success response
-      return res.status(200).json({ success: true, leave });
-  
-    } catch (error) {
-      console.error("❌ Error in updateLeave:", error);
-      return res.status(500).json({ 
-        success: false, 
-        error: "Server error while updating leave" 
-      });
-    }
-  };
-  
 
-export { addLeave, getLeave, getLeaves, getLeaveDetail, updateLeave };
+export const getLeaves = async (req, res) => {
+    res.json({ success: true, leaves: await Leave.find().populate(populateEmployee('name')) });
+};
+
+export const getLeaveDetail = async (req, res) => {
+    const leave = await Leave.findById(req.params.id).populate(populateEmployee('name profileImage'));
+    if (!leave) throw new HttpError(404, 'Leave not found');
+    assertSelfOrAdmin(req.user, leave.employeeId?.userId?._id);
+    res.json({ success: true, leave });
+};
+
+export const updateLeave = async (req, res) => {
+    const leave = await Leave.findByIdAndUpdate(
+        req.params.id,
+        { status: req.body.status, updatedAt: Date.now() },
+        { returnDocument: 'after', runValidators: true },
+    );
+    if (!leave) throw new HttpError(404, 'Leave not found');
+    res.json({ success: true, leave });
+};

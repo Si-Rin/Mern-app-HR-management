@@ -15,9 +15,8 @@ const employeeSchema = new Schema({
     updatedAt:{type:Date,default:Date.now} 
     
 });
-employeeSchema.pre('remove', async function(next) {
+employeeSchema.pre('remove', async function() {
     await Attendance.deleteMany({ employeeId: this._id });
-    next();
 });
 
 const Employee = mongoose.model("Employee", employeeSchema);

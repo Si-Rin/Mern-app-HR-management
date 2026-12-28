@@ -8,6 +8,9 @@ const teacherSchema = new Schema({
     // Unique identifier (e.g., employee ID)
     teacherId: { type: String, required: true, unique: true },
     
+    dob: { type: Date },
+    gender: { type: String },
+
     // Academic career
     grade: {
         type: String,

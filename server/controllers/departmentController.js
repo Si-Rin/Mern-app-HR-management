@@ -1,59 +1,33 @@
-import Department from "../models/Department.js";
+import Department from '../models/Department.js';
+import HttpError from '../utils/httpError.js';
 
-const getDepartments = async (req, res) => {
-    try{
-        const departments = await Department.find();
-        return res.status(200).json({success:true, departments})
-    }catch(error){
-        return res.status(500).json({success:false, error: "get department server error"})
-}
-}
+const findDepartment = async (id) => {
+    const department = await Department.findById(id);
+    if (!department) throw new HttpError(404, 'Department not found');
+    return department;
+};
 
-const addDepartment =async (req, res) =>{
-    try{
-       const {dep_name,description} = req.body;
-       const newDep = new Department({
-        dep_name,
-        description
-       })
-        await newDep.save();
-       return res.status(200).json({success:true,department: newDep})
-    }catch(error){
-        return res.status(500).json({success:false, error: "add department server error"})
-    }
+export const getDepartments = async (req, res) => {
+    res.json({ success: true, departments: await Department.find() });
+};
 
-}
+export const addDepartment = async (req, res) => {
+    res.status(201).json({ success: true, department: await Department.create(req.body) });
+};
 
-const getDepartment = async (req, res) => {
-     try{
-        const {id} = req.params;
-        const department = await Department.findById({_id :id});
-        return res.status(200).json({success:true, department})
-    }catch(error){
-        return res.status(500).json({success:false, error: "get department server error"})
-}
-}
-const updateDepartment = async (req, res) => {
-    try{
-        const {id} = req.params;
-        const {dep_name ,description} = req.body;
-        const updateDep = await Department.findByIdAndUpdate({_id: id}, {
-            dep_name,
-            description
-        });
-        return res.status(200).json({success:true, updateDep})
-    }catch(error){
-        return res.status(500).json({success:false, error: "edit department server error"})
-}    
-}
-const deleteDepartment = async (req, res) => {
-    try{
-        const {id} = req.params;
-        const deleteDep = await Department.findById({_id: id});
-        await deleteDep.deleteOne()
-        return res.status(200).json({success:true, deleteDep})
-    }catch(error){
-        return res.status(500).json({success:false, error: "delete department server error"})
-} 
-}
-export { addDepartment ,getDepartment,getDepartments ,updateDepartment,deleteDepartment};
+export const getDepartment = async (req, res) => {
+    res.json({ success: true, department: await findDepartment(req.params.id) });
+};
+
+export const updateDepartment = async (req, res) => {
+    const department = await findDepartment(req.params.id);
+    department.set({ ...req.body, updatedAt: Date.now() });
+    await department.save();
+    res.json({ success: true, updateDep: department });
+};
+
+export const deleteDepartment = async (req, res) => {
+    const department = await findDepartment(req.params.id);
+    await department.deleteOne();
+    res.json({ success: true, deleteDep: department });
+};

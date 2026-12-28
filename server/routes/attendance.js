@@ -1,11 +1,16 @@
 import express from 'express';
-import { getAttendance, updateAttendance,attendanceReport } from '../controllers/attendanceController.js';
-import verifyUser from '../middleware/authMiddleware.js';
+import { getAttendance, updateAttendance, attendanceReport } from '../controllers/attendanceController.js';
+import verifyUser, { requireRole } from '../middleware/authMiddleware.js';
 import defaultAttendance from '../middleware/defaultAttendance.js';
-const router = express.Router();
+import validate from '../middleware/validate.js';
+import * as schemas from '../validation/schemas.js';
+import { ADMIN_ROLES } from '../utils/roles.js';
 
-router.get('/',verifyUser, defaultAttendance,getAttendance );
-router.put('/update/:employeeId',verifyUser,updateAttendance );
-router.get('/report',verifyUser,attendanceReport );
+const router = express.Router();
+router.use(verifyUser, requireRole(...ADMIN_ROLES));
+
+router.get('/', defaultAttendance, getAttendance);
+router.put('/update/:employeeId', validate(schemas.updateAttendance), updateAttendance);
+router.get('/report', attendanceReport);
 
 export default router;

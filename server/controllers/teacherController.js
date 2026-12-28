@@ -1,178 +1,99 @@
+import bcrypt from 'bcryptjs';
 import Teacher from '../models/Teacher.js';
 import User from '../models/User.js';
 import Department from '../models/Department.js';
 import Course from '../models/Course.js';
-import bcrypt from 'bcryptjs';
-import multer from 'multer';
-import path from 'path';
+import HttpError from '../utils/httpError.js';
+import { saveImage } from '../middleware/upload.js';
+import { assertSelfOrAdmin } from '../utils/roles.js';
 
-// Multer config for profile image uploads
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, 'public/uploads'),
-  filename: (req, file, cb) => cb(null, Date.now() + path.extname(file.originalname))
-});
+const withDetails = (query) => query
+    .populate('userId', { password: 0 })
+    .populate('department')
+    .populate('taughtCourses');
 
-export const upload = multer({
-  storage,
-  fileFilter: (req, file, cb) => {
-    const allowed = ['image/jpeg', 'image/png', 'image/gif'];
-    allowed.includes(file.mimetype) ? cb(null, true) : cb(new Error('Invalid file type'));
-  },
-  limits: { fileSize: 5 * 1024 * 1024 } // 5MB
-});
+const findTeacher = async (id) => {
+    const teacher = await Teacher.findById(id);
+    if (!teacher) throw new HttpError(404, 'Teacher not found');
+    return teacher;
+};
 
-// Add Teacher
+const assertReferences = async ({ department, taughtCourses }) => {
+    if (department && !(await Department.exists({ _id: department }))) {
+        throw new HttpError(400, 'Department not found');
+    }
+    if (taughtCourses?.length
+        && (await Course.countDocuments({ _id: { $in: taughtCourses } })) !== taughtCourses.length) {
+        throw new HttpError(400, 'Invalid courses');
+    }
+};
+
 export const addTeacher = async (req, res) => {
-  try {
-    console.log("REQ FILE", req.file);  // If using upload.single
-    console.log("REQ BODY", req.body);
-
-    const {
-      name, email, password, role = 'teacher',
-      teacherId, grade, anciennete = 0,
-      specialite, department, taughtCourses = [],
-      degrees = [], dob, gender
-    } = req.body;
-
-    const requiredFields = [name, email, password, teacherId, grade, specialite, department];
-    if (requiredFields.includes(undefined)) {
-      return res.status(400).json({ success: false, error: 'Missing required fields' });
+    const { name, email, password, ...details } = req.body;
+    await assertReferences(details);
+    if (await User.exists({ email })) throw new HttpError(409, 'Email already exists');
+    if (await Teacher.exists({ teacherId: details.teacherId })) {
+        throw new HttpError(409, 'Teacher ID already exists');
     }
 
-    const [existingEmail, existingTeacher, deptExists] = await Promise.all([
-      User.findOne({ email }),
-      Teacher.findOne({ teacherId }),
-      Department.findById(department)
-    ]);
-
-    if (existingEmail) return res.status(400).json({ success: false, error: 'Email already exists' });
-    if (existingTeacher) return res.status(400).json({ success: false, error: 'Teacher ID already exists' });
-    if (!deptExists) return res.status(404).json({ success: false, error: 'Department not found' });
-
-    if (taughtCourses.length) {
-      const foundCourses = await Course.find({ _id: { $in: taughtCourses } });
-      if (foundCourses.length !== taughtCourses.length)
-        return res.status(400).json({ success: false, error: 'Invalid courses' });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = await new User({
-      name,
-      email,
-      password: hashedPassword,
-      role,
-      profileImage: req.file ? req.file.filename : ''
-    }).save();
-
-    const newTeacher = new Teacher({
-      userId: newUser._id,
-      teacherId,
-      grade,
-      anciennete,
-      specialite,
-      department,
-      taughtCourses,
-      degrees,
-      dob,
-      gender
+    const user = await User.create({
+        name, email,
+        role: 'teacher',
+        password: await bcrypt.hash(password, 10),
+        profileImage: await saveImage(req.file),
     });
-
-    const validationError = newTeacher.validateSync();
-    if (validationError) {
-      return res.status(400).json({ success: false, error: 'Teacher validation failed', details: validationError.errors });
+    try {
+        await Teacher.create({ ...details, userId: user._id });
+    } catch (error) {
+        await user.deleteOne();
+        throw error;
     }
-
-    await newTeacher.save();
-    return res.status(201).json({ success: true, message: 'Teacher created successfully', data: { userId: newUser._id, teacherId } });
-
-  } catch (err) {
-    console.error('addTeacher error:', err);
-    return res.status(500).json({ success: false, error: 'Internal server error' });
-  }
+    res.status(201).json({
+        success: true,
+        message: 'Teacher created successfully',
+        data: { userId: user._id, teacherId: details.teacherId },
+    });
 };
 
-// Get all teachers
 export const getTeachers = async (req, res) => {
-  try {
-    const teachers = await Teacher.find()
-      .populate('userId', { password: 0 })
-      .populate('department')
-      .populate('taughtCourses');
-    return res.json({ success: true, teachers });
-  } catch (err) {
-    console.error('getTeachers error:', err);
-    return res.status(500).json({ success: false, error: 'Failed to fetch teachers' });
-  }
+    res.json({ success: true, teachers: await withDetails(Teacher.find()) });
 };
 
-// Get single teacher
+// :id can be a teacher id or a user id
 export const getTeacher = async (req, res) => {
-  try {
     const { id } = req.params;
-    let teacher = await Teacher.findById(id)
-      .populate('userId', { password: 0 })
-      .populate('department')
-      .populate('taughtCourses');
-
-    if (!teacher) {
-      teacher = await Teacher.findOne({ userId: id })
-        .populate('userId', { password: 0 })
-        .populate('department')
-        .populate('taughtCourses');
-    }
-
-    if (!teacher) return res.status(404).json({ success: false, error: 'Teacher not found' });
-    return res.json({ success: true, teacher });
-  } catch (err) {
-    console.error('getTeacher error:', err);
-    return res.status(500).json({ success: false, error: 'Server error' });
-  }
+    const teacher = (await withDetails(Teacher.findById(id)))
+        ?? (await withDetails(Teacher.findOne({ userId: id })));
+    if (!teacher) throw new HttpError(404, 'Teacher not found');
+    assertSelfOrAdmin(req.user, teacher.userId?._id);
+    res.json({ success: true, teacher });
 };
 
-// Update teacher
 export const updateTeacher = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const updates = req.body;
-    const teacher = await Teacher.findById(id);
-    if (!teacher) return res.status(404).json({ success: false, error: 'Teacher not found' });
-
+    const teacher = await findTeacher(req.params.id);
     const user = await User.findById(teacher.userId);
-    if (!user) return res.status(404).json({ success: false, error: 'User not found' });
+    if (!user) throw new HttpError(404, 'User not found');
 
-    // Update user
-    if (updates.name) user.name = updates.name;
-    if (updates.email) user.email = updates.email;
-    if (req.file) user.profileImage = req.file.filename;
-    await user.save();
-
-    // Validate department if changed
-    if (updates.department && !(await Department.findById(updates.department))) {
-      return res.status(400).json({ success: false, error: 'Department not found' });
+    const { name, email, ...details } = req.body;
+    await assertReferences(details);
+    if (email && (await User.exists({ email, _id: { $ne: user._id } }))) {
+        throw new HttpError(409, 'Email already exists');
     }
 
-    // Update teacher fields
-    Object.assign(teacher, updates);
-    await teacher.save();
-    return res.json({ success: true, message: 'Teacher updated' });
+    teacher.set({ ...details, updatedAt: Date.now() });
+    await teacher.validate();
 
-  } catch (err) {
-    console.error('updateTeacher error:', err);
-    return res.status(500).json({ success: false, error: 'Server error' });
-  }
+    if (name) user.name = name;
+    if (email) user.email = email;
+    if (req.file) user.profileImage = await saveImage(req.file);
+    await user.save();
+    await teacher.save();
+    res.json({ success: true, message: 'Teacher updated' });
 };
 
-// Delete teacher
 export const deleteTeacher = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const teacher = await Teacher.findById(id);
-    if (!teacher) return res.status(404).json({ success: false, error: 'Not found' });
+    const teacher = await findTeacher(req.params.id);
     await User.findByIdAndDelete(teacher.userId);
     await teacher.deleteOne();
-    return res.json({ success: true, message: 'Teacher Deleted !' });
-  } catch (err) {
-    console.error('deleteTeacher error:', err);
-    return res.status(500).json({ success: false, error: 'Server error' });
-  }
+    res.json({ success: true, message: 'Teacher deleted' });
 };
