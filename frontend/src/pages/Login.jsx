@@ -1,32 +1,26 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import api from '../utils/api';
 import { useAuth } from '../context/authContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
+import { homeFor } from '../utils/roles';
 
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState(null);
-    const { login } = useAuth();
+    const { user, login } = useAuth();
     const navigate = useNavigate();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            const response = await axios.post(
-                "http://localhost:3100/api/auth/login",
+            const response = await api.post(
+                "/auth/login",
                 { email, password }
             );
             if (response.data.success) {
-                login(response.data.user);
-                localStorage.setItem("token", response.data.token);
-                if (response.data.user.role === "admin") {
-                    navigate("/admin-dashboard");
-                } else if (response.data.user.role === "teacher") {
-                    navigate("/teacher-dashboard");
-                } else if (response.data.user.role === "employee") {
-                    navigate("/employee-dashboard");
-                }
+                login(response.data.user, response.data.token);
+                navigate(homeFor(response.data.user.role));
             }
         } catch (error) {
             if (error.response && !error.response.data.success) {
@@ -36,6 +30,8 @@ const Login = () => {
             }
         }
     };
+
+    if (user) return <Navigate to={homeFor(user.role)} replace />;
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-100">

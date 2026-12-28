@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from "react-router-dom";
-import axios from 'axios';
+import api from '../../utils/api';
 import { useAuth } from '../../context/authContext';
+import { homeFor } from '../../utils/roles';
 
 const Setting = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
     const [setting, setSetting] = useState({
-        userId: user._id,
         oldPassword: "",
         newPassword: "",
         confirmPassword: "",
@@ -33,30 +33,23 @@ const Setting = () => {
 
         try {
             // Prepare payload - exclude confirmPassword
-            const { confirmPassword, ...payload } = setting;
+            const payload = { oldPassword: setting.oldPassword, newPassword: setting.newPassword };
             
-            console.log("Sending payload:", payload); // Debug log
             
-            const response = await axios.put(
-                "http://localhost:3100/api/setting/change-password",
-                payload,
-                {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                }
+            const response = await api.put(
+                "/setting/change-password",
+                payload
             );
 
             if(response.data.success) {
                 alert("Password changed successfully!");
-                navigate("/employee-dashboard"); 
+                navigate(homeFor(user.role));
             }
 
 
            
             
         } catch (error) {
-            console.error("API Error:", error.response?.data); // Debug log
             
             // Handle 400 Bad Request and other errors
             if (error.response) {

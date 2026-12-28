@@ -72,6 +72,17 @@ const Sidebar = () => {
         
         
 
+        <NavLink
+          to={`/employee-dashboard/salary/${user._id}`}
+          className={({ isActive }) =>
+            `flex items-center gap-3 p-3 rounded-lg transition-colors
+            ${isActive ? 'bg-teal-600 text-white shadow-md' : 'hover:bg-gray-700 text-gray-300'}`
+          }
+        >
+          <FaRegCalendar className="text-lg" />
+          <span>Salary</span>
+        </NavLink>
+
         <NavLink 
           to="/employee-dashboard/settings"
           className={({ isActive }) => 

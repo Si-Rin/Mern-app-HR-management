@@ -1,7 +1,7 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
 import Navbar from '../components/dashboard/Navbar.jsx';
-import Timetable from '../components/TeacherDashboard/Timetable.jsx';
+import Timetable from '../components/TeacherDashboard/TimeTable.jsx';
 import Sidebar from '../components/TeacherDashboard/Sidebar.jsx';
 import { CalendarIcon, ChartBarIcon, ClipboardListIcon, UsersIcon, BookOpenIcon } from '@heroicons/react/outline';
 

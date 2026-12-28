@@ -10,6 +10,7 @@ import EditDepartment from './components/department/EditDepartment';
 import List from './components/employee/List';
 import Add from './components/employee/Add';
 import AddSalary from './components/salary/Add';
+import SalaryHistory from './components/salary/History';
 import View from './components/employee/View';
 import ViewT from './components/teacher/View';
 import Edit from './components/employee/Edit';
@@ -20,11 +21,12 @@ import LeaveList from './components/leave/List';
 import SummaryCard from './components/EmployeeDashboard/Summary';
 import AddLeave from './components/leave/Add';
 import Setting from './components/EmployeeDashboard/Setting';
-import Table from "./components/leave/table";
+import Table from "./components/leave/Table";
 import Detail from './components/leave/Detail';
 import Attendance from './components/attendance/Attendance';
 import AttendanceReport from './components/attendance/AttendanceReport';
 import Dashboard from './components/dashboard/Dashboard'; 
+import { ADMIN_ROLES } from './utils/roles';
 import TeacherDashboard from './pages/TeacherDashboard';
 import CourseList from './components/teacher/CourseList.jsx';
 import CourseForm from './components/teacher/CourseForm.jsx';
@@ -36,7 +38,7 @@ function App() {
 <Route path="/login" element={<Login />}></Route>
 <Route path="/admin-dashboard" element={
   <PrivateRoutes>
-    <RoleBaseRoutes requiredRole={["admin"]}>
+    <RoleBaseRoutes requiredRole={ADMIN_ROLES}>
   <AdminDashboard />
   </RoleBaseRoutes>
   </PrivateRoutes>
@@ -64,13 +66,6 @@ function App() {
     <Route path="/admin-dashboard/teachers/edit/:id" element={<EditT />} />
     <Route path="/admin-dashboard/teachers/add" element={<AddT />} />
 
-
-
-
-
-
-
-
   </Route>
 <Route path="/employee-dashboard" element={
   <PrivateRoutes>
@@ -83,26 +78,10 @@ function App() {
     <Route  path="profile/:id" element={<View />}></Route>
     <Route  path="leaves/:id" element={<LeaveList />}></Route>
     <Route  path="add-leave" element={<AddLeave />}></Route>
+    <Route path="salary/:id" element={<SalaryHistory />} />
     <Route  path="settings" element={<Setting />}></Route>
 
-
-
   </Route>
-  
-
-
-
-
-
-
-
-  
-    {/* //////////////  <Route path="/teacher-dashboard" element={<TeacherDashboard />}></Route>*/}
-
-
-
-
-{/* ////////////// */}
 <Route path="/teacher-dashboard" element={
   <PrivateRoutes>
     <RoleBaseRoutes requiredRole={["admin","teacher"]}>
@@ -119,14 +98,9 @@ function App() {
     <Route path="courses/edit/:id" element={<CourseForm />} />
     <Route  path="/teacher-dashboard/settings" element={<Setting />}></Route>
 
-
-
   </Route>
 
-
-
-
-
+<Route path="*" element={<Navigate to="/" replace />} />
 </Routes>
 </BrowserRouter>
   );
