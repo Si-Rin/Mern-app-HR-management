@@ -3,6 +3,8 @@ dist/
 .env
 .env.*
 !.env
+*/.env
 server/public/uploads/
 *.log
 .DS_Store
+updates.diff
