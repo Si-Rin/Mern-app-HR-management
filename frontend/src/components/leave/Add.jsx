@@ -1,21 +1,14 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/authContext.jsx';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../../utils/api';
 
 const Add = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
 
-    // Ensure user is authenticated
-    if (!user) {
-        console.error("User is not authenticated");
-        return null; // Or redirect to login page
-    }
-
     // Initialize leave state with default values
     const [leave, setLeave] = useState({
-        userId: user._id,
         leaveType: "",
         startDate: "",
         endDate: "",
@@ -38,36 +31,20 @@ const Add = () => {
         setLoading(true);
         
         try {
-            console.log("Sending request with token:", localStorage.getItem('token')); // Add this
-        console.log("Request payload:", {
-            userId: user._id,
-            leaveType: leave.leaveType,
-            startDate: leave.startDate,
-            endDate: leave.endDate,
-            reason: leave.reason
-        }); // Add this
-          const response = await axios.post(
-            'http://localhost:3100/api/leave/add', 
+          const response = await api.post(
+            '/leave/add', 
             {
-              userId: user._id,
               leaveType: leave.leaveType,
               startDate: leave.startDate,
               endDate: leave.endDate,
               reason: leave.reason
-            },
-            {
-              headers: {
-                'Authorization': `Bearer ${localStorage.getItem('token')}`,
-                'Content-Type': 'application/json'
-              }
             }
           );
       
           if (response.data.success) {
-            navigate('/employee-dashboard/leaves');
+            navigate(`/employee-dashboard/leaves/${user._id}`);
           }
         } catch (error) {
-          console.error('Submission error:', error);
           setError(error.response?.data?.error || 'Failed to submit leave request');
         } finally {
           setLoading(false);

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { fetchDepartments } from '../../utils/EmployeeHelper'
-import axios from 'axios'
+import api from '../../utils/api';
 import { useNavigate, useParams } from 'react-router-dom'
 
 const Edit = () => {
@@ -31,11 +31,7 @@ const Edit = () => {
     useEffect(() => {
         const fetchEmployee = async () => {
             try {
-                const response = await axios.get(`http://localhost:3100/api/employee/${id}`, {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                })
+                const response = await api.get(`/employee/${id}`)
                 if (response.data.success) {
                     const employeeData = response.data.employee
                     setEmployee({
@@ -68,14 +64,9 @@ const Edit = () => {
     const handleSubmit = async (e) => {
         e.preventDefault()
         try {
-            const response = await axios.put(
-                `http://localhost:3100/api/employee/${id}`,
-                employee,  // Send the employee state directly
-                {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                }
+            const response = await api.put(
+                `/employee/${id}`,
+                employee
             )
 
             if (response.data.success) {
@@ -86,7 +77,6 @@ const Edit = () => {
                 setError(error.response.data.error)
                 alert(error.response.data.error)
             }
-            console.log(error)
         }
     }
 

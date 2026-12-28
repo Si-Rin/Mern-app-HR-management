@@ -1,182 +1,79 @@
-import React, { useState, useEffect } from 'react'
-import { fetchDepartments } from '../../utils/EmployeeHelper'
-import axios from 'axios'
-import { useNavigate, useParams } from 'react-router-dom'
-import { getEmployees } from '../../utils/EmployeeHelper'
+import React, { useState, useEffect } from 'react';
+import api from '../../utils/api';
+import { fetchDepartments, getEmployees } from '../../utils/EmployeeHelper';
+import History from './History';
+
+const empty = { basicSalary: '', allowances: 0, deductions: 0, payDate: '' };
+const inputClass = 'mt-1 p-2 block w-full border border-gray-300 rounded-md';
+
 const Add = () => {
-    const navigate = useNavigate()
-    
-    const [departments, setDepartments] = useState([])
-    const [employee, setEmployee] = useState({
-        employeeId: null,
-        basicSalary:0,
-        allowances: 0,
-        salary: 0,
-        deductions: 0,
-        payDate: null
-    })
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState(null)
+    const [departments, setDepartments] = useState([]);
+    const [employees, setEmployees] = useState([]);
+    const [employeeId, setEmployeeId] = useState('');
+    const [form, setForm] = useState(empty);
+    const [saved, setSaved] = useState(0); // remounts the history after a save
 
     useEffect(() => {
-        const getDepartments = async () => {
-            const departments = await fetchDepartments()
-            setDepartments(departments)
-        }
-        getDepartments()
-    }, [])
-
+        fetchDepartments().then((list) => setDepartments(list || []));
+    }, []);
 
     const handleDepartment = async (e) => {
-    const emps= await getEmployees(e.target.value)
-    setEmployee(emps)
-    }
-  
+        setEmployeeId('');
+        setEmployees(e.target.value ? (await getEmployees(e.target.value)) || [] : []);
+    };
 
-    const handleChange = (e) => {
-        const { name, value } = e.target
-        setEmployee(prev => ({ ...prev, [name]: value }))
-    }
+    const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
     const handleSubmit = async (e) => {
-        e.preventDefault()
+        e.preventDefault();
         try {
-            const response = await axios.post(
-                `http://localhost:3100/api/salary/add`,
-                employee,  // Send the employee state directly
-                {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                }
-            )
-
-            if (response.data.success) {
-                navigate(`/admin-dashboard/employees`)
-            }
+            await api.post('/salary/add', { ...form, employeeId });
+            setForm(empty);
+            setSaved(saved + 1);
         } catch (error) {
-            if (error.response && !error.response.data.success) {
-                setError(error.response.data.error)
-                alert(error.response.data.error)
-            }
-            console.log(error)
+            alert(error.response?.data?.error || 'Failed to add salary');
         }
-    }
+    };
 
-    if (loading) return <div>Loading ....</div>
-    if (error) return <div className="text-red-500 p-4">Error: {error}</div>
-
-
+    const field = (name, label, type = 'number') => (
+        <label className="block text-sm font-medium text-gray-700">
+            {label}
+            <input type={type} name={name} value={form[name]} onChange={handleChange}
+                min="0" step="any" className={inputClass} required />
+        </label>
+    );
 
     return (
-        <div className='max-w-4xl mx-auto mt-10 bg-white p-8 rounded-md shadow-md'>
-            <h2 className='text-2xl font-bold mb-6'>Add Salary</h2>
-            <form onSubmit={handleSubmit}>
-                <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                <div >
-                        <label className='block text-sm font-medium text-gray-700'>
-                            Department  
-                        </label>
-                        <select
-                            name="department"
-                            value={employee.department || ''}
-                            onChange={handleDepartment}
-                            className='mt-1 p-2 block w-full border border-gray-300 rounded-md'
-                            required
-                        >
-                            <option value="">Select Department</option>
-                            {departments.map(dep => (
-                                <option key={dep._id} value={dep._id}>{dep.dep_name}</option>
-                            ))}
-                        </select>
-                    </div>
-          
-
-
-                    <div className='col-span-2'>
-                        <label className='block text-sm font-medium text-gray-700'>
-                            Employee  
-                        </label>
-                        <select
-                            name="employeeId"
-                            onChange={handleChange}
-                            className='mt-1 p-2 block w-full border border-gray-300 rounded-md'
-                            required
-                        >
-                            <option value="">Select Employee</option>
-                            {employee.map(emp => (
-                                <option key={emp._id} value={emp._id}>{emp.employeeId}</option>
-                            ))}
-                        </select>
-                    </div>
-                    
-                   
-
-                    <div>
-                        <label className='block text-sm font-medium text-gray-700'>
-                            Basic Salary
-                        </label>
-                        <input
-                            type='number'
-                            name="basicSalary"
-                            onChange={handleChange}
-                            placeholder='Basic Salary'
-                            className='mt-1 p-2 block w-full border border-gray-300 rounded-md'
-                            required
-                        />
-                    </div>
-                   
-                    <div>
-                        <label className='block text-sm font-medium text-gray-700'>
-                            Allowances
-                        </label>
-                        <input
-                            type='number'
-                            name="allowances"
-                            onChange={handleChange}
-                            placeholder='Allowances'
-                            className='mt-1 p-2 block w-full border border-gray-300 rounded-md'
-                            required
-                        />
-                    </div>
-                    
-                    <div>
-                        <label className='block text-sm font-medium text-gray-700'>
-                            Deductions
-                        </label>
-                        <input
-                            type='number'
-                            name="deductions"
-                            onChange={handleChange}
-                            placeholder='Deductions'
-                            className='mt-1 p-2 block w-full border border-gray-300 rounded-md'
-                            required
-                        />
-                    </div>
-
-                    <div>
-                        <label className='block text-sm font-medium text-gray-700'>
-                            Pay Date
-                        </label>
-                        <input
-                            type='date'
-                            name="payDate"
-                            onChange={handleChange}
-                            className='mt-1 p-2 block w-full border border-gray-300 rounded-md'
-                            required
-                        />
-                    </div>
-                </div>
-                
-                <button
-                    type="submit"
-                    className='w-full mt-6 bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded'
-                >
-                    Update Employee
+        <div className="max-w-4xl mx-auto mt-10 bg-white p-8 rounded-md shadow-md">
+            <h2 className="text-2xl font-bold mb-6">Add Salary</h2>
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="block text-sm font-medium text-gray-700">
+                    Department
+                    <select onChange={handleDepartment} className={inputClass} required>
+                        <option value="">Select Department</option>
+                        {departments.map((d) => <option key={d._id} value={d._id}>{d.dep_name}</option>)}
+                    </select>
+                </label>
+                <label className="block text-sm font-medium text-gray-700">
+                    Employee
+                    <select value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} className={inputClass} required>
+                        <option value="">Select Employee</option>
+                        {employees.map((emp) => (
+                            <option key={emp._id} value={emp._id}>{emp.employeeId} - {emp.userId?.name}</option>
+                        ))}
+                    </select>
+                </label>
+                {field('basicSalary', 'Basic Salary')}
+                {field('allowances', 'Allowances')}
+                {field('deductions', 'Deductions')}
+                {field('payDate', 'Pay Date', 'date')}
+                <button type="submit" className="md:col-span-2 bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 rounded">
+                    Add Salary
                 </button>
             </form>
+            {employeeId && <History key={saved} employeeId={employeeId} />}
         </div>
-    )
-}
+    );
+};
 
-export default Add
+export default Add;

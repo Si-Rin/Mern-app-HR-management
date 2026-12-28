@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import DataTable from 'react-data-table-component';
 import { useState } from 'react';
 import { columns } from '../../utils/LeaveHelper';
-import axios from 'axios';
+import api from '../../utils/api';
 import { LeaveButtons } from '../../utils/LeaveHelper';
 import { jsPDF } from 'jspdf'; // Import jsPDF
 import autoTable from 'jspdf-autotable';
@@ -12,11 +12,7 @@ const Table = () => {
 
   const fetchLeaves = async () => {
     try {
-      const response = await axios.get('http://localhost:3100/api/leave', {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
+      const response = await api.get('/leave');
 
       if (response.data.success) {
         let sno = 1;
@@ -28,8 +24,7 @@ const Table = () => {
           leaveType: leave.leaveType,
           department: leave.employeeId.department.dep_name,
           days:
-            new Date(leave.endDate).getDate() -
-            new Date(leave.startDate).getDate(),
+            Math.round((new Date(leave.endDate) - new Date(leave.startDate)) / 86400000) + 1,
           status: leave.status,
           action: <LeaveButtons Id={leave._id} />,
         }));
@@ -38,7 +33,6 @@ const Table = () => {
         setfilteredLeaves(data);
       }
     } catch (error) {
-      console.error("Error fetching employees:", error);
       if (error.response) {
         alert(error.response.data.error || "Failed to fetch employees");
       } else {
@@ -56,8 +50,7 @@ const Table = () => {
 
     const data = leaves.filter((leave) => {
       const name = leave.name.toLowerCase();
-      const department =
-        leave.employeeId?.department?.dep_name?.toLowerCase() || '';
+      const department = leave.department?.toLowerCase() || '';
       const leaveType = leave.leaveType?.toLowerCase() || '';
       const reason = leave.reason?.toLowerCase() || '';
       const status = leave.status?.toLowerCase() || '';
@@ -131,8 +124,7 @@ const Table = () => {
       });
       
       doc.save('leaves-report.pdf');
-    } catch (error) {
-      console.error('Error generating PDF:', error);
+    } catch {
       alert('Failed to generate PDF. Please try again.');
     }
   };

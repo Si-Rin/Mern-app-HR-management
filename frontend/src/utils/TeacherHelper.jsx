@@ -1,37 +1,31 @@
 // utils/teacherHelper.js
-import axios from 'axios';
+import api from './api';
 import { useNavigate } from 'react-router-dom';
 
 // Fetch teachers
-export const fetchTeachers   = () => axios.get('http://localhost:3100/api/teachers', { headers:{ Authorization:`Bearer ${localStorage.getItem('token')}` } })
+export const fetchTeachers   = () => api.get('/teachers')
                                         .then(res => res.data.teachers);
 
 // Delete teacher by ID
 export const deleteTeacherById = id =>
-  axios.delete(`http://localhost:3100/api/teachers/${id}`, { headers:{ Authorization:`Bearer ${localStorage.getItem('token')}` } })
+  api.delete(`/teachers/${id}`)
        .then(res => res.data);
 
 // Fetch departments and courses
 export const fetchDepartments = async () => {
   try {
-    const response = await axios.get('http://localhost:3100/api/department', {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-    });
+    const response = await api.get('/department');
     return response.data.departments || [];
-  } catch (error) {
-    console.error('Error fetching departments:', error);
+  } catch {
     return [];
   }
 };
 
 export const fetchCourses = async () => {
   try {
-    const response = await axios.get('http://localhost:3100/api/course', {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-    });
+    const response = await api.get('/courses');
     return response.data.courses || [];
-  } catch (error) {
-    console.error('Error fetching courses:', error);
+  } catch {
     return [];
   }
 };
@@ -56,8 +50,7 @@ export const TeacherButtons = ({ id }) => {
       await deleteTeacherById(id);
       // After deletion, go back to the teachers list
       navigate('/admin-dashboard/teachers');
-    } catch (err) {
-      console.error('Failed to delete teacher:', err);
+    } catch {
       alert('Error deleting teacher. Please try again.');
     }
   };

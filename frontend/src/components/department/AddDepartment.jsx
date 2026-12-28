@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import api from '../../utils/api';
 const AddDepartment = () => {
     const [department,setDepartment]= useState({
         dep_name: "",
@@ -15,10 +15,7 @@ const AddDepartment = () => {
      const handleSubmit =async (e) => {
         e.preventDefault();      
          try{
-           const response = await axios.post("http://localhost:3100/api/department/add",department,{
-            headers: {
-                Authorization: `Bearer ${localStorage.getItem("token")}`            }
-           })
+           const response = await api.post("/department/add",department)
 
            if(response.data.success){
             
@@ -27,7 +24,6 @@ navigate(`/admin-dashboard/departments`)
 if(error.response && !error.response.data.success ){
     alert(error.response.data.error)
      }
-     console.log(error)
     }}
   return (
     <div className="max-w-3xl mx-auto mt-10 p-8 bg-white shadow-md rounded-md w-96">

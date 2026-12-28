@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
+import api, { fileUrl } from '../../utils/api';
 
 const View = () => {
     const { id } = useParams();
@@ -11,11 +11,7 @@ const View = () => {
     useEffect(() => {
         const fetchTeacher = async () => {
             try {
-                const response = await axios.get(`http://localhost:3100/api/teachers/${id}`, {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                });
+                const response = await api.get(`/teachers/${id}`);
 
                 if (response.data.success) {
                     setTeacher(response.data.teacher);
@@ -24,7 +20,6 @@ const View = () => {
                 }
             } catch (err) {
                 setError(err.response?.data?.error || "Erreur de chargement");
-                console.error(err);
             } finally {
                 setLoading(false);
             }
@@ -43,7 +38,7 @@ const View = () => {
                 <div className='w-full md:w-1/3 flex flex-col items-center'>
                     <img 
                         src={teacher.userId?.profileImage 
-                            ? `http://localhost:3100/upload/${teacher.userId.profileImage}` 
+                            ? fileUrl(teacher.userId.profileImage) 
                             : '/default-profile.png'}
                         alt="Profile"
                         className='w-48 h-48 rounded-full border-4 border-white shadow-md'

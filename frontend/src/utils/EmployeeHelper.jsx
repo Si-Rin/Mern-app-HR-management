@@ -1,4 +1,4 @@
-import axios from 'axios'
+import api from './api';
 import { useNavigate } from 'react-router-dom'
 
 export const columns =[
@@ -63,11 +63,7 @@ width:"70px",
 export const fetchDepartments = async () => {
     let departments
     try{
-      const response = await axios.get('http://localhost:3100/api/department',{
-        headers:{
-          Authorization: `Bearer ${localStorage.getItem("token")}`
-        }
-      })
+      const response = await api.get('/department')
       if(response.data.success){
       departments = response.data.departments
               }
@@ -83,12 +79,7 @@ alert(error.response.data.error)}
               export const getEmployees = async (id) => {
                 let employees
                 try{
-                  const response = await axios.get(`http://localhost:3100/api/employee/department/${id}`,{
-                    headers:{
-                      Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                  })
-                  console.log(response)
+                  const response = await api.get(`/employee/department/${id}`)
                   if(response.data.success){
                   employees = response.data.employees
                           }
@@ -99,7 +90,7 @@ alert(error.response.data.error)}
                             return employees
                           };
 
-              export const EmployeeButtons =({Id,onDepartmentDelete}) =>{
+              export const EmployeeButtons =({Id}) =>{
                 const navigate= useNavigate();
                
                 return (

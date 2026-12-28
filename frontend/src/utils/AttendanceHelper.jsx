@@ -1,5 +1,5 @@
 import React from 'react'
-import axios from 'axios'
+import api from './api';
 export const columns =[
     {
         name: "S No",
@@ -34,11 +34,7 @@ width:"70px",
 ]
 export const AttendanceHelper = ({status,employeeId,statusChange}) => {
     const markEmployee = async (status, employeeId) => {
-const response= await axios.put(`http://localhost:3100/api/attendance/update/${employeeId}`,{status},{
-    headers:{
-        Authorization : `Bearer ${localStorage.getItem('token')}`,
-    },
-})
+const response= await api.put(`/attendance/update/${employeeId}`,{status})
 if(response.data.success){
     statusChange();
 }

@@ -1,7 +1,7 @@
 import React from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import axios from 'axios'
+import api, { fileUrl } from '../../utils/api';
 
 const Detail = () => {
     const { id } = useParams()
@@ -13,11 +13,7 @@ const navigate = useNavigate()
     useEffect(() => {
         const fetchLeave = async () => {
             try {
-                const response = await axios.get(`http://localhost:3100/api/leave/detail/${id}`, {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                })
+                const response = await api.get(`/leave/detail/${id}`)
                 if (response.data.success) {
                     setLeave(
                         response.data.leave,
@@ -25,7 +21,6 @@ const navigate = useNavigate()
                 }
             } catch (error) {
                 setError(error.response?.data?.error || "Failed to fetch employee details")
-                console.error("Fetch error:", error)
             } finally {
                 setLoading(false)
             }
@@ -34,15 +29,9 @@ const navigate = useNavigate()
     }, [id])
     const changeStatus = async (id, status) => {
         try {
-          const response = await axios.put(
-            `http://localhost:3100/api/leave/${id}`,
-            { status },
-            {
-              headers: {
-                Authorization: `Bearer ${localStorage.getItem("token")}`,
-                'Content-Type': 'application/json'
-              }
-            }
+          const response = await api.put(
+            `/leave/${id}`,
+            { status }
           );
       
           if (response.data.success) {
@@ -63,8 +52,7 @@ const navigate = useNavigate()
             <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
                 <div>
                     <img 
-                        src={`http://localhost:3100/${leave.employeeId.userId.profileImage}` 
-                            } 
+                        src={fileUrl(leave.employeeId.userId.profileImage)}
                         className='rounded-full border w-72' 
                     />
                 </div>
@@ -114,7 +102,7 @@ const navigate = useNavigate()
                 </div>
             </div>
         </div>
-    ):<div>Loading</div>}
+    ):loading ? <div>Loading</div> : <div className='text-red-500 p-4'>{error}</div>}
     </>
     )
 }

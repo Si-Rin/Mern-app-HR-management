@@ -1,22 +1,22 @@
-import axios from 'axios';
+import api from './api';
 
-const base = 'http://localhost:3100/api/courses';
+const base = '/courses';
 
 export const fetchCourses = () =>
-  axios.get(base, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+  api.get(base)
        .then(res => res.data.courses);
 
 export const fetchCourseById = id =>
-  axios.get(`${base}/${id}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+  api.get(`${base}/${id}`)
        .then(res => res.data.course);
 
 export const createCourse = data =>
-  axios.post(`${base}/add`, data, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+  api.post(`${base}/add`, data)
        .then(res => res.data.course);
 
 export const updateCourse = (id, data) =>
-  axios.put(`${base}/${id}`, data, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+  api.put(`${base}/${id}`, data)
        .then(res => res.data.course);
 
 export const deleteCourse = id =>
-  axios.delete(`${base}/${id}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
+  api.delete(`${base}/${id}`);

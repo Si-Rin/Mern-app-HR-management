@@ -1,6 +1,6 @@
 import React, { useEffect ,useState } from 'react'
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
+import api from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 const EditDepartment = () => {
   const {id} = useParams();
@@ -11,11 +11,7 @@ const EditDepartment = () => {
     const fetchDepartments = async () => {
      setDepLoading(true);
      try{
-       const response = await axios.get(`http://localhost:3100/api/department/${id}`,{
-         headers:{
-           Authorization: `Bearer ${localStorage.getItem("token")}`
-         }
-       })
+       const response = await api.get(`/department/${id}`)
        if(response.data.success){
         setDepartment(response.data.department);
                }
@@ -23,7 +19,6 @@ const EditDepartment = () => {
 if(error.response && !error.response.data.success ){
 alert(error.response.data.error)
 }
-console.log(error)
                  }
                  finally{
                    setDepLoading(false);
@@ -39,16 +34,10 @@ setDepartment({...department,[name]:value})
                 const handleSubmit = async (e) => {
                     e.preventDefault();
                     try{
-                        const response = await axios.put(`http://localhost:3100/api/department/${id}`,department,{
-                            headers:{
-                                Authorization: `Bearer ${localStorage.getItem("token")}`
-                            }
-                        })
+                        const response = await api.put(`/department/${id}`,department)
                         if(response.data.success){
                             navigate(`/admin-dashboard/departments`)
-                            console.log(response.data)
                         }}catch(error){
-                            console.log(error)
                             if(error.response && !error.response.data.success ){
                                 alert(error.response.data.error)
                     }

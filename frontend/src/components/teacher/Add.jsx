@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { fetchDepartments } from '../../utils/TeacherHelper';
-import axios from 'axios';
+import api from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 
 const Add = () => {
@@ -64,19 +64,13 @@ const Add = () => {
         }
     
         try {
-            const response = await axios.post("http://localhost:3100/api/teachers/add", formDataObj, {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("token")}`,
-                    'Content-Type': 'multipart/form-data'
-                }
-            });
+            const response = await api.post("/teachers/add", formDataObj);
     
             if (response.data.success) {
                 navigate('/admin-dashboard/teachers');
             }
         } catch (error) {
             alert(error.response?.data?.error || "Error while adding teacher");
-            console.error(error);
         }
     };
 

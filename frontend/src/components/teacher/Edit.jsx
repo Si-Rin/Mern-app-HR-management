@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../../utils/api';
 import { fetchDepartments } from '../../utils/TeacherHelper';
 
 const Edit = () => {
@@ -23,11 +23,7 @@ const Edit = () => {
             try {
                 const [deptsRes, teacherRes] = await Promise.all([
                     fetchDepartments(),
-                    axios.get(`http://localhost:3100/api/teachers/${id}`, {
-                        headers: {
-                            Authorization: `Bearer ${localStorage.getItem("token")}`
-                        }
-                    })
+                    api.get(`/teachers/${id}`)
                 ]);
 
                 setDepartments(deptsRes);
@@ -45,7 +41,7 @@ const Edit = () => {
                     });
                 }
             } catch (error) {
-                console.error("Error fetching data:", error);
+                alert(error.response?.data?.error || 'Failed to load teacher');
             } finally {
                 setLoading(false);
             }
@@ -61,21 +57,15 @@ const Edit = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            const response = await axios.put(
-                `http://localhost:3100/api/teachers/${id}`,
-                teacher,
-                {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                }
+            const response = await api.put(
+                `/teachers/${id}`,
+                teacher
             );
 
             if (response.data.success) {
                 navigate('/admin-dashboard/teachers');
             }
         } catch (error) {
-            console.error("Error updating teacher:", error);
             alert(error.response?.data?.error || "Erreur lors de la mise à jour");
         }
     };

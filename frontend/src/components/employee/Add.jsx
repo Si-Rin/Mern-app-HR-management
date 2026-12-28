@@ -1,6 +1,6 @@
 import React ,{useState,useEffect}from 'react'
 import {fetchDepartments} from '../../utils/EmployeeHelper'
-import axios from 'axios';
+import api from '../../utils/api';
 import { useNavigate } from 'react-router-dom'
 const Add = () => {
     const navigate = useNavigate();
@@ -32,10 +32,7 @@ const Add = () => {
             formDataObj.append(key, formData[key]);
         })
          try{
-           const response = await axios.post("http://localhost:3100/api/employee/add",formDataObj,{
-            headers: {
-                Authorization: `Bearer ${localStorage.getItem("token")}`            }
-           })
+           const response = await api.post("/employee/add",formDataObj)
 
            if(response.data.success){
             
@@ -44,7 +41,6 @@ navigate(`/admin-dashboard/employees`)
 if(error.response && !error.response.data.success ){
     alert(error.response.data.error)
      }
-     console.log(error)
     }}
 
   return (

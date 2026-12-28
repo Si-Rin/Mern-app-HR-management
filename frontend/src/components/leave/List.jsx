@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import axios from 'axios';
+import api from '../../utils/api';
 import { useAuth } from '../../context/authContext';
 
 const List = () => {
@@ -20,12 +20,7 @@ const List = () => {
 
   const fetchLeaves = async () => {
     try {
-      const response = await axios.get(`http://localhost:3100/api/leave/${id}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-      });
-      console.log(response.data)
+      const response = await api.get(`/leave/${id}`);
       if (response.data.success) {
         setLeaves(response.data.leaves);
       }
@@ -84,7 +79,7 @@ if (!leaves){
               <td className='px-6 py-3'>{formatDate(leave.startDate)}</td>
               <td className='px-6 py-3'>{formatDate(leave.endDate)}</td>
               <td className='px-6 py-3'>{leave.reason || '-'}</td>
-              <td className='px-6 py-3'>{formatDate(leave.appIiedAt)}</td>
+              <td className='px-6 py-3'>{formatDate(leave.appliedAt)}</td>
               <td className='px-6 py-3'>{leave.status || '-'}</td>
             </tr>
           ))}

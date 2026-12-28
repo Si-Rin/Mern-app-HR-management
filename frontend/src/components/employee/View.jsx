@@ -1,7 +1,7 @@
 import React from 'react'
 import { useParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import axios from 'axios'
+import api, { fileUrl } from '../../utils/api';
 
 const View = () => {
     const { id } = useParams()
@@ -12,11 +12,7 @@ const View = () => {
     useEffect(() => {
         const fetchEmployee = async () => {
             try {
-                const response = await axios.get(`http://localhost:3100/api/employee/${id}`, {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                })
+                const response = await api.get(`/employee/${id}`)
                 if (response.data.success) {
                     setEmployee({
                         ...response.data.employee,
@@ -27,7 +23,6 @@ const View = () => {
                 }
             } catch (error) {
                 setError(error.response?.data?.error || "Failed to fetch employee details")
-                console.error("Fetch error:", error)
             } finally {
                 setLoading(false)
             }
@@ -46,7 +41,7 @@ const View = () => {
                 <div>
                     <img 
                         src={employee.userId?.profileImage 
-                            ? `http://localhost:3100/${employee.userId.profileImage}` 
+                            ? fileUrl(employee.userId.profileImage) 
                             : '/default-profile.png'} 
                         className='rounded-full border w-72' 
                         alt="Profile" 

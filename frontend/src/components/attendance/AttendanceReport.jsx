@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react'
-import axios from 'axios';
+import api from '../../utils/api';
 
 const AttendanceReport = () => {
     const [report, setReport] = useState([]); // Changed to array since backend returns array
-    const [limit, setLimit] = useState(3);
+    const limit = 3;
     const [skip, setSkip] = useState(0);
     const [dateFilter, setDateFilter] = useState('');
     const [loading, setLoading] = useState(false);
@@ -15,11 +15,7 @@ const AttendanceReport = () => {
             if (dateFilter) {
                 query.append('date', dateFilter);
             }
-            const response = await axios.get(`http://localhost:3100/api/attendance/report?${query.toString()}`, {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("token")}`
-                }
-            });
+            const response = await api.get(`/attendance/report?${query.toString()}`);
             
             if (response.data.success) {
                 if (skip === 0) {

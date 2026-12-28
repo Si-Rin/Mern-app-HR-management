@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../../context/authContext';
 import DashboardCard from './DashboardCard';
 import AttendanceSummaryChart from './AttendanceSummaryChart';
 import LeaveRequestList from './LeaveRequestList';
 import { Calendar, Users, FileText, Briefcase } from 'lucide-react';
 
 const Dashboard = () => {
-  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [data, setData] = useState({
     attendance: { present: 0, absent: 0, late: 0, total: 0 },

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import axios from 'axios';
+import api, { fileUrl } from '../../utils/api';
 import DataTable from 'react-data-table-component';
 import { TeacherButtons } from '../../utils/TeacherHelper';
 
@@ -13,11 +13,7 @@ const ListT = () => {
         const fetchTeachers = async () => {
             setLoading(true);
             try {
-                const response = await axios.get('http://localhost:3100/api/teachers', {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                });
+                const response = await api.get('/teachers');
 
                 if (response.data.success) {
                     const formattedTeachers = response.data.teachers.map((teacher, index) => ({
@@ -30,7 +26,7 @@ const ListT = () => {
                         department: teacher.department?.dep_name || 'N/A',
                         profileImage: teacher.userId?.profileImage ? (
                             <img 
-                                src={`http://localhost:3100/uploads/${teacher.userId.profileImage}`} 
+                                src={fileUrl(teacher.userId.profileImage)}
                                 alt="Profile" 
                                 className='w-10 h-10 rounded-full'
                             />
@@ -40,7 +36,7 @@ const ListT = () => {
                     setTeachers(formattedTeachers);
                 }
             } catch (error) {
-                console.error("Error fetching teachers:", error);
+                alert(error.response?.data?.error || 'Failed to load teachers');
             } finally {
                 setLoading(false);
             }

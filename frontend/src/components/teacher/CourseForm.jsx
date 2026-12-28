@@ -43,9 +43,13 @@ export default function CourseForm() {
   
     const handleSubmit = async e => {
       e.preventDefault();
-      if (isEdit) await updateCourse(id, form);
-      else await createCourse(form);
-      navigate('/teacher-dashboard/courses');
+      try {
+        if (isEdit) await updateCourse(id, form);
+        else await createCourse(form);
+        navigate('/teacher-dashboard/courses');
+      } catch (error) {
+        alert(error.response?.data?.error || 'Failed to save course');
+      }
     };
   
     return (

@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom"
-import axios from "axios"
+import api from './api';
 export const columns =[
     {
         name: "S No",
@@ -24,11 +24,7 @@ export const DepartmentButtons =({Id,onDepartmentDelete}) =>{
         if(confirm){
         try{
             
-            const response = await axios.delete(`http://localhost:3100/api/department/${id}`,{
-              headers:{
-                Authorization: `Bearer ${localStorage.getItem("token")}`
-              }
-            });
+            const response = await api.delete(`/department/${id}`);
             if(response.data.success){
                 onDepartmentDelete(id)
                     }
@@ -36,7 +32,6 @@ export const DepartmentButtons =({Id,onDepartmentDelete}) =>{
      if(error.response && !error.response.data.success ){
      alert(error.response.data.error)
      }
-     console.log(error)
                       }}
 
     };

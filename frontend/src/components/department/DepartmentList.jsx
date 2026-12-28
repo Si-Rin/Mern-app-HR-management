@@ -1,23 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import {Link} from 'react-router-dom';
-import axios from 'axios';
+import api from '../../utils/api';
 import DataTable from 'react-data-table-component'
 import { columns, DepartmentButtons } from '../../utils/DepartmentHelper'
 const DepartmentList = () => {
 const [departments,setDepartments]= useState([]);
 const [depLoading,setDepLoading]= useState(false);
 const [filteredDepartments,setFilteredDepartments]= useState([]);
-const onDepartmentDelete = async (id) => {
+const onDepartmentDelete = async () => {
   fetchDepartments();
 }
 const fetchDepartments = async () => {
   setDepLoading(true);
   try{
-    const response = await axios.get('http://localhost:3100/api/department',{
-      headers:{
-        Authorization: `Bearer ${localStorage.getItem("token")}`
-      }
-    })
+    const response = await api.get('/department')
     if(response.data.success){
       let sno =1;
       const data = await response.data.departments.map((dep) => (

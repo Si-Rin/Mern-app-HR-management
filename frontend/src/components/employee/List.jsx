@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import api, { fileUrl } from '../../utils/api';
 import { EmployeeButtons } from '../../utils/EmployeeHelper.jsx'
 import { columns } from '../../utils/EmployeeHelper'
 import DataTable from 'react-data-table-component';
@@ -28,11 +28,7 @@ const List = () => {
         const fetchEmployees = async () => {
             setEmpLoading(true);
             try {
-                const response = await axios.get('http://localhost:3100/api/employee', {
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    }
-                });
+                const response = await api.get('/employee');
 
                 if (response.data.success) {
                     let sno = 1;
@@ -45,7 +41,9 @@ const List = () => {
                         email: emp.userId?.email || 'N/A',
                         handicap: getHandicapDisplay(emp.handicapStatus),
                         _handicapRaw: emp.handicapStatus, // Store raw value for sorting
-                        profileImage: <img width={40} className='rounded-full' src={`http://localhost:3100/${emp.userId.profileImage}`}/>,
+                        profileImage: emp.userId?.profileImage
+                            ? <img width={40} className='rounded-full' src={fileUrl(emp.userId.profileImage)} alt="" />
+                            : '-',
 
                         action: <EmployeeButtons Id={emp._id} />
                     }));
@@ -53,7 +51,6 @@ const List = () => {
                     setEmployees(data);
                 }
             } catch (error) {
-                console.error("Error fetching employees:", error);
                 if (error.response) {
                     alert(error.response.data.error || "Failed to fetch employees");
                 } else {

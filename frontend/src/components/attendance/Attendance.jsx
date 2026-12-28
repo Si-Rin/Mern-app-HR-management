@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../../utils/api';
 import { AttendanceHelper } from '../../utils/AttendanceHelper'
 import { columns } from '../../utils/AttendanceHelper'
 import DataTable from 'react-data-table-component';
@@ -18,11 +18,7 @@ const Attendance = () => {
     const fetchAttendance = async () => {
         setLoading(true);
         try {
-            const response = await axios.get('http://localhost:3100/api/attendance', {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("token")}`
-                }
-            });
+            const response = await api.get('/attendance');
     
             if (response.data.success) {
                 let sno = 1;
@@ -43,7 +39,6 @@ const Attendance = () => {
                 setfilteredAttendance(data);
             }
         } catch (error) {
-            console.error("Error fetching employees:", error);
             if (error.response) {
                 alert(error.response.data.error || "Failed to fetch employees");
             } else {
