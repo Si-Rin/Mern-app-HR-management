@@ -62,7 +62,7 @@ After seeding, you can remove `ADMIN_PASSWORD` from `.env`.
 | Manage courses | ✓ | ✓ | |
 | View departments and courses | ✓ | ✓ | ✓ |
 | Approve or reject leave | ✓ | | |
-| Request leave | | | ✓ |
+| Request leave | | ✓ | ✓ |
 | Add salaries | ✓ | | |
 | View own salary history | | | ✓ |
 | View own profile, change own password | ✓ | ✓ | ✓ |
@@ -80,8 +80,7 @@ The API tests use a temporary in-memory MongoDB, downloaded on the first run.
 
 ## Known limitations
 
-- Teachers cannot request leave yet (leave is linked to employee records only).
-- Dashboard statistics and the timetable are placeholder data.
+- The teacher timetable is placeholder data.
 - Uploaded profile images are public to anyone who has the URL.
 - No login rate limiting, and changing a password does not revoke existing tokens.
 - Deleting a department removes its employees but not their login accounts.
