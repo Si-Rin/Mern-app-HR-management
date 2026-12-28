@@ -5,7 +5,8 @@ const AttendanceSummaryChart = ({ data }) => {
   const chartData = [
     { name: 'Present', value: data.present, fill: '#047857' },
     { name: 'Absent', value: data.absent, fill: '#dc2626' },
-    { name: 'Late', value: data.late, fill: '#d97706' }
+    { name: 'Sick', value: data.sick, fill: '#d97706' },
+    { name: 'Leave', value: data.leave, fill: '#6b7280' }
   ];
 
   return (

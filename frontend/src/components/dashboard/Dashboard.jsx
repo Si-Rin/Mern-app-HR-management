@@ -1,89 +1,39 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Calendar, Users, GraduationCap, Briefcase } from 'lucide-react';
 import DashboardCard from './DashboardCard';
 import AttendanceSummaryChart from './AttendanceSummaryChart';
-import LeaveRequestList from './LeaveRequestList';
-import { Calendar, Users, FileText, Briefcase } from 'lucide-react';
+import useStats from '../../utils/useStats';
 
 const Dashboard = () => {
-  const [isLoading, setIsLoading] = useState(true);
-  const [data, setData] = useState({
-    attendance: { present: 0, absent: 0, late: 0, total: 0 },
-    leaves: [],
-    teachers: 0,
-    documents: 0
-  });
-
-  useEffect(() => {
-    const fetchData = async () => {
-      setIsLoading(true);
-      setTimeout(() => {
-        setData({
-          attendance: { present: 18, absent: 2, late: 3, total: 24 },
-          leaves: [
-            {
-              id: 1,
-              name: 'John Doe',
-              department: 'Computer Science',
-              dates: '2024-03-15 to 2024-03-18',
-              status: 'pending'
-            },
-            {
-              id: 2,
-              name: 'Jane Smith',
-              department: 'Mathematics',
-              dates: '2024-03-20 to 2024-03-21',
-              status: 'pending'
-            }
-          ],
-          teachers: 22,
-          documents: 70
-        });
-        setIsLoading(false);
-      }, 1000);
-    };
-    fetchData();
-  }, []);
-
-  if (isLoading) return (
-    <div className="flex justify-center items-center h-64">
-      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-teal-600"></div>
-    </div>
-  );
+  const { stats, error } = useStats();
+  if (error) return <p className="text-red-500">{error}</p>;
+  if (!stats) return <p>Loading...</p>;
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <DashboardCard 
-          icon={<Calendar className="h-6 w-6 text-white"/>} 
-          title="Present Today" 
-          value={`${data.attendance.present}/${data.attendance.total}`}
-        />
-        <DashboardCard
-          icon={<Briefcase className="h-6 w-6 text-white"/>}
-          title="Pending Leaves"
-          value={data.leaves.length.toString()}
-        />
-        <DashboardCard
-          icon={<Users className="h-6 w-6 text-white"/>}
-          title="Total Teachers"
-          value={data.teachers.toString()}
-        />
-        <DashboardCard
-          icon={<FileText className="h-6 w-6 text-white"/>}
-          title="Documents"
-          value={data.documents.toString()}
-        />
+        <DashboardCard icon={<Calendar className="h-6 w-6 text-white" />} title="Present Today" value={`${stats.attendance.present}/${stats.employees}`} />
+        <DashboardCard icon={<Briefcase className="h-6 w-6 text-white" />} title="Pending Leaves" value={String(stats.pending)} />
+        <DashboardCard icon={<Users className="h-6 w-6 text-white" />} title="Employees" value={String(stats.employees)} />
+        <DashboardCard icon={<GraduationCap className="h-6 w-6 text-white" />} title="Teachers" value={String(stats.teachers)} />
       </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow-card">
-          <h3 className="text-lg font-semibold mb-4">Attendance Summary</h3>
-          <AttendanceSummaryChart data={data.attendance}/>
+        <div className="bg-white p-6 rounded-lg">
+          <h3 className="text-lg font-semibold mb-4">Attendance Today</h3>
+          <AttendanceSummaryChart data={stats.attendance} />
         </div>
-        
-        <div className="bg-white p-6 rounded-lg shadow-card">
-          <h3 className="text-lg font-semibold mb-4">Recent Leave Requests</h3>
-          <LeaveRequestList leaves={data.leaves}/>
+        <div className="bg-white p-6 rounded-lg">
+          <h3 className="text-lg font-semibold mb-4">Pending Leave Requests</h3>
+          {stats.recentLeaves.length === 0 && <p>No pending requests.</p>}
+          {stats.recentLeaves.map((l) => (
+            <Link key={l._id} to={`/admin-dashboard/leaves/${l._id}`} className="block p-3 mb-2 bg-gray-50 rounded-lg">
+              <p className="font-medium">{l.name} - {l.type}</p>
+              <p className="text-sm text-gray-500">
+                {new Date(l.startDate).toLocaleDateString()} to {new Date(l.endDate).toLocaleDateString()}
+              </p>
+            </Link>
+          ))}
         </div>
       </div>
     </div>

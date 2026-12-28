@@ -18,7 +18,7 @@ import EditT from './components/teacher/Edit';
 import AddT from './components/teacher/Add'
 import ListT from './components/teacher/List'
 import LeaveList from './components/leave/List';
-import SummaryCard from './components/EmployeeDashboard/Summary';
+import MySummary from './components/dashboard/MySummary';
 import AddLeave from './components/leave/Add';
 import Setting from './components/EmployeeDashboard/Setting';
 import Table from "./components/leave/Table";
@@ -74,7 +74,7 @@ function App() {
     </RoleBaseRoutes>
   </PrivateRoutes>
   }>
-    <Route index element={<SummaryCard />}></Route>
+    <Route index element={<MySummary />}></Route>
     <Route  path="profile/:id" element={<View />}></Route>
     <Route  path="leaves/:id" element={<LeaveList />}></Route>
     <Route  path="add-leave" element={<AddLeave />}></Route>
@@ -89,7 +89,7 @@ function App() {
     </RoleBaseRoutes>
   </PrivateRoutes>
   }>
-    <Route index element={<SummaryCard />}></Route>
+    <Route index element={<MySummary />}></Route>
     <Route  path="/teacher-dashboard/profile/:id" element={<ViewT />}></Route>
     <Route  path="/teacher-dashboard/leaves/:id" element={<LeaveList />}></Route>
     <Route  path="/teacher-dashboard/add-leave" element={<AddLeave />}></Route>
