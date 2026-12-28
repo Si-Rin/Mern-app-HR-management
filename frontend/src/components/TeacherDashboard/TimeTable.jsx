@@ -1,100 +1,86 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import api from '../../utils/api';
 
-const Timetable = () => {
-  // Données statiques d'exemple
-  const courses = [
-    { 
-      day: 'Lundi',
-      time: '8:00 - 10:00',
-      subject: 'Analyse de Données',
-      room: 'B203',
-      group: 'LIS2'
-    },
-    {
-      day: 'Mardi',
-      time: '10:00 - 12:00', 
-      subject: 'Python',
-      room: 'A14',
-      group: 'CPI2'
-    },
-    {
-      day: 'Jeudi',
-      time: '14:00 - 16:00',
-      subject: 'Machine Learning',
-      room: 'C15',
-      group: 'Ing 1 info'
-    }
-  ];
+const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const TIMES = ['8:00-10:00', '10:00-12:00', '14:00-16:00', '16:00-18:00'];
+const empty = { day: DAYS[0], time: TIMES[0], subject: '', room: '', group: '' };
 
-  const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
-  const timeSlots = ['8:00-10:00', '10:00-12:00', '14:00-16:00', '16:00-18:00'];
+// id: teacher id or user id. editable: admin controls.
+const Timetable = ({ id, editable = false }) => {
+    const [data, setData] = useState({ slots: [] });
+    const [form, setForm] = useState(empty);
+    const [error, setError] = useState('');
 
-  return (
-    <div className="p-6 bg-white rounded-lg shadow-card">
-      <h2 className="text-2xl font-bold mb-6">Emploi du temps  -  de 04/02/2025 jusqu'à 20/05/2025</h2>
-      
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th className="bg-gray-100 p-3 border border-gray-200"></th>
-              {days.map(day => (
-                <th key={day} className="bg-gray-100 p-3 border border-gray-200">
-                  {day}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          
-          <tbody>
-            {timeSlots.map(time => (
-              <tr key={time}>
-                <td className="p-3 border border-gray-200 text-center bg-gray-50">
-                  {time}
-                </td>
-                {days.map(day => {
-                  const course = courses.find(c => c.day === day && c.time.startsWith(time.split('-')[0]));
-                  return (
-                    <td key={day} className="p-3 border border-gray-200">
-                      {course ? (
-                        <div className="bg-teal-50 p-3 rounded-lg">
-                          <div className="font-medium text-teal-700">
-                            {course.subject}
-                          </div>
-                          <div className="text-sm text-gray-600 mt-1">
-                            Salle: {course.room}
-                          </div>
-                          <div className="text-sm text-gray-600">
-                            Groupe: {course.group}
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-gray-400">-</span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    const fail = (e) => setError(e.response?.data?.error || 'Something went wrong');
+    const load = useCallback(() => api.get(`/timetable/${id}`).then((r) => setData(r.data)).catch(fail), [id]);
+    useEffect(() => { load(); }, [load]);
 
-      <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-        <h3 className="font-medium mb-2">Légende :</h3>
-        <div className="flex items-center space-x-4">
-          <span className="flex items-center">
-            <span className="w-3 h-3 bg-teal-500 rounded-full mr-2"></span>
-            Cours magistral
-          </span>
-          <span className="flex items-center">
-            <span className="w-3 h-3 bg-blue-500 rounded-full mr-2"></span>
-            Travaux pratiques
-          </span>
+    const run = (request) => {
+        setError('');
+        return request.then(load).catch(fail);
+    };
+    const add = (e) => {
+        e.preventDefault();
+        run(api.post('/timetable/add', { ...form, teacherId: data.teacherId }));
+    };
+    const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+    return (
+        <div className="p-6 bg-white rounded-lg shadow-sm">
+            <h2 className="text-2xl font-bold mb-4">Emploi du temps</h2>
+            {error && <p className="text-red-500 mb-3">{error}</p>}
+            <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                    <thead>
+                        <tr>
+                            <th className="border p-2" />
+                            {DAYS.map((d) => <th key={d} className="border p-2 bg-gray-100">{d}</th>)}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {TIMES.map((time) => (
+                            <tr key={time}>
+                                <td className="border p-2 bg-gray-50 text-center">{time}</td>
+                                {DAYS.map((day) => {
+                                    const slot = data.slots.find((s) => s.day === day && s.time === time);
+                                    return (
+                                        <td key={day} className="border p-2">
+                                            {slot ? (
+                                                <div className="bg-teal-50 p-2 rounded">
+                                                    <p className="font-medium text-teal-700">{slot.subject}</p>
+                                                    <p className="text-sm">Salle: {slot.room}</p>
+                                                    <p className="text-sm">Groupe: {slot.group}</p>
+                                                    {editable && (
+                                                        <button className="text-sm text-red-600" onClick={() => run(api.delete(`/timetable/${slot._id}`))}>
+                                                            Supprimer
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            ) : '-'}
+                                        </td>
+                                    );
+                                })}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            {editable && (
+                <form onSubmit={add} className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <select name="day" value={form.day} onChange={change} className="border p-2 rounded">
+                        {DAYS.map((d) => <option key={d}>{d}</option>)}
+                    </select>
+                    <select name="time" value={form.time} onChange={change} className="border p-2 rounded">
+                        {TIMES.map((t) => <option key={t}>{t}</option>)}
+                    </select>
+                    {[['subject', 'Matière'], ['room', 'Salle'], ['group', 'Groupe']].map(([name, label]) => (
+                        <input key={name} name={name} placeholder={label} value={form[name]} onChange={change} className="border p-2 rounded" required />
+                    ))}
+                    <button type="submit" className="bg-teal-600 text-white rounded p-2">Ajouter</button>
+                </form>
+            )}
         </div>
-      </div>
-    </div>
-  );
+    );
 };
 
 export default Timetable;

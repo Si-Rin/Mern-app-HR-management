@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import Timetable from '../TeacherDashboard/TimeTable';
+import { useAuth } from '../../context/authContext';
+import { ADMIN_ROLES } from '../../utils/roles';
 import api, { fileUrl } from '../../utils/api';
 
 const View = () => {
     const { id } = useParams();
+    const { user } = useAuth();
     const [teacher, setTeacher] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -96,6 +100,9 @@ const View = () => {
                         </>
                     )}
                 </div>
+            </div>
+            <div className='mt-8'>
+                <Timetable id={teacher._id} editable={ADMIN_ROLES.includes(user.role)} />
             </div>
         </div>
     );
