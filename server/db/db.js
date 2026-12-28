@@ -1,11 +1,12 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
-const connectToDatabase = async () => {
-    try{
- await mongoose.connect(process.env.MONGODB_URI)
-    }catch(error){
-        console.log(error);
-    }
-}
+mongoose.connection.on('disconnected', () => console.warn('MongoDB disconnected'));
+mongoose.connection.on('reconnected', () => console.log('MongoDB reconnected'));
+
+// Throws if the database is unreachable, so the caller can stop instead of serving a broken API.
+const connectToDatabase = async (uri = process.env.MONGODB_URI) => {
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
+    console.log('MongoDB connected');
+};
 
 export default connectToDatabase;
