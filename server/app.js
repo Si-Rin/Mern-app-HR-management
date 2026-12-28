@@ -10,6 +10,8 @@ import attendanceRouter from './routes/attendance.js';
 import teacherRouter from './routes/teacher.js';
 import courseRouter from './routes/course.js';
 import salaryRouter from './routes/salary.js';
+import dashboardRouter from './routes/dashboard.js';
+import timetableRouter from './routes/timetable.js';
 import { UPLOAD_DIR } from './middleware/upload.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
@@ -40,6 +42,10 @@ export default function createApp() {
     app.use('/api/attendance', attendanceRouter);
 
     app.use('/api/salary', salaryRouter);
+
+    app.use('/api/dashboard', dashboardRouter);
+
+    app.use('/api/timetable', timetableRouter);
 
     app.use(notFound);
     app.use(errorHandler);
