@@ -1,13 +1,12 @@
 import express from 'express';
-import { login ,verify } from '../controllers/authController.js';
-import authMiddleware from '../middleware/authMiddleware.js'; // Import default export 
+import { login, verify } from '../controllers/authController.js';
+import verifyUser from '../middleware/authMiddleware.js';
+import validate from '../middleware/validate.js';
+import * as schemas from '../validation/schemas.js';
 
 const router = express.Router();
 
-// Public route (no auth required)
-router.post('/login', login);
-
-// Protected route (requires auth)
-router.get('/verify', authMiddleware, verify);
+router.post('/login', validate(schemas.login), login);
+router.get('/verify', verifyUser, verify);
 
 export default router;

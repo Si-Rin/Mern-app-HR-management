@@ -1,32 +1,29 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import HttpError from '../utils/httpError.js';
 
 const verifyUser = async (req, res, next) => {
+    const [scheme, token] = req.headers.authorization?.split(' ') ?? [];
+    if (scheme !== 'Bearer' || !token) throw new HttpError(401, 'No token provided');
+
+    let decoded;
     try {
-        console.log("Headers received at middleware:", req.headers); // Debugging line to check headers
-
-        const token = req.headers.authorization?.split(' ')[1];
-
-        if (!token) {
-            return res.status(401).json({ success: false, error: "No token provided" });
-        }
-
-        const decoded = jwt.verify(token, process.env.JWT_KEY);
-        if (!decoded) {
-            return res.status(401).json({ success: false, error: "Invalid token" });
-        }
-
-        const user = await User.findById(decoded._id).select("-password");
-        if (!user) {
-            return res.status(404).json({ success: false, error: "User not found" });
-        }
-
-        req.user = user;
-        next();
-    } catch (error) {
-        console.error("Auth middleware error:", error.message);
-        return res.status(500).json({ success: false, error: "Server error" });
+        decoded = jwt.verify(token, process.env.JWT_KEY, { algorithms: ['HS256'] });
+    } catch {
+        throw new HttpError(401, 'Invalid or expired token');
     }
+
+    const user = await User.findById(decoded._id).select('-password');
+    if (!user) throw new HttpError(401, 'User no longer exists');
+
+    req.user = user;
+    next();
+};
+
+// The role is read from the database (req.user), not from the token.
+export const requireRole = (...roles) => (req, res, next) => {
+    if (!roles.includes(req.user.role)) throw new HttpError(403, 'Access denied');
+    next();
 };
 
 export default verifyUser;

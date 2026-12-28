@@ -1,9 +1,11 @@
 import express from 'express';
-import authMiddleware from '../middleware/authMiddleware.js';
 import { changePassword } from '../controllers/settingController.js';
+import verifyUser from '../middleware/authMiddleware.js';
+import validate from '../middleware/validate.js';
+import * as schemas from '../validation/schemas.js';
 
 const router = express.Router();
 
-router.put('/change-password', authMiddleware,changePassword)
+router.put('/change-password', verifyUser, validate(schemas.changePassword), changePassword);
 
- export default router
+export default router;

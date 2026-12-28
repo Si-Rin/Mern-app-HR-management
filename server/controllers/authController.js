@@ -1,24 +1,17 @@
-import jwt from "jsonwebtoken"; // ✅ Correct (default import)
-import User from "../models/User.js";
-import bcrypt from "bcryptjs";
-const login = async (req ,res) => {
-   try{
-      const{email,password} = req.body;
-      const user = await User.findOne({email});
-        if(!user){
-             return res.status(404).json({success:false, error:"User not found"});
-        }
-        const isMatch = await bcrypt.compare(password,user.password);
-        if(!isMatch){
-            return res.status(404).json({success:false, error:"wrong password"});
-        }
-       const token =  jwt.sign({_id:user._id,role: user.role},process.env.JWT_KEY,{expiresIn:"10d"});
-       return res.status(200).json({success:true,token,user:{_id:user._id, name: user.name, role: user.role}})
-   }catch(error){
-        return res.status(500).json({success:false, error:error.message})
-}
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
+import User from '../models/User.js';
+import HttpError from '../utils/httpError.js';
+
+export const login = async (req, res) => {
+    const { email, password } = req.body;
+    const user = await User.findOne({ email });
+    // Same answer for unknown email and wrong password, so accounts can't be discovered.
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+        throw new HttpError(401, 'Invalid email or password');
+    }
+    const token = jwt.sign({ _id: user._id }, process.env.JWT_KEY, { expiresIn: '1d' });
+    res.json({ success: true, token, user: { _id: user._id, name: user.name, role: user.role } });
 };
-const verify = (req, res) => {
-    return res.status(200).json({ success: true, user: req.user });
-}
-export{login,verify};
+
+export const verify = (req, res) => res.json({ success: true, user: req.user });
