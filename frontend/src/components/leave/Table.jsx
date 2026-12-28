@@ -22,7 +22,7 @@ const Table = () => {
           employeeId: leave.employeeId.employeeId,
           name: leave.employeeId.userId.name,
           leaveType: leave.leaveType,
-          department: leave.employeeId.department.dep_name,
+          department: leave.employeeId?.department?.dep_name,
           days:
             Math.round((new Date(leave.endDate) - new Date(leave.startDate)) / 86400000) + 1,
           status: leave.status,

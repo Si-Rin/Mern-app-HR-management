@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../../utils/api';
 import { useAuth } from '../../context/authContext';
+import { homeFor } from '../../utils/roles';
 
 const List = () => {
   const [leaves, setLeaves] = useState(null);
@@ -48,9 +49,9 @@ if (!leaves){
           placeholder='Search By Dep Name'
           className='px-4 py-0.5 border'
         />
-        {user.role ==="employee" &&
+        {["employee", "teacher"].includes(user.role) &&
         <Link
-          to="/employee-dashboard/add-leave"
+          to={`${homeFor(user.role)}/add-leave`}
           className='bg-teal-600 text-white px-4 py-1 rounded-lg font-medium hover:bg-gray-700 transition-colors shadow-sm'
         >
           Add new Leave

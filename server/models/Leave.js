@@ -1,7 +1,8 @@
 import mongoose from "mongoose"
 import {Schema} from "mongoose"
  const leaveSchema = new Schema({
-    employeeId: {type:Schema.Types.ObjectId, ref:"Employee" , required:true},
+    employeeId: {type:Schema.Types.ObjectId, ref:"Employee", required() { return !this.teacherId; }},
+    teacherId: {type:Schema.Types.ObjectId, ref:"Teacher"},
     leaveType: {type:String,enum:["Sick Leave","Casual Leave","Annual Leave","Maternity Leave","Paternity Leave","Unpaid Leave"] ,required:true},    startDate:{type:Date,required:true},
     endDate:{type:Date,required:true},
     reason:{type:String,required:true},

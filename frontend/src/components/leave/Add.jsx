@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/authContext.jsx';
 import { useNavigate } from 'react-router-dom';
+import { homeFor } from '../../utils/roles';
 import api from '../../utils/api';
 
 const Add = () => {
@@ -42,7 +43,7 @@ const Add = () => {
           );
       
           if (response.data.success) {
-            navigate(`/employee-dashboard/leaves/${user._id}`);
+            navigate(`${homeFor(user.role)}/leaves/${user._id}`);
           }
         } catch (error) {
           setError(error.response?.data?.error || 'Failed to submit leave request');

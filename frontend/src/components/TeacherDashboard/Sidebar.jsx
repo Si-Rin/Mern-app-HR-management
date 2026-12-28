@@ -47,7 +47,7 @@ const Sidebar = () => {
                 </NavLink>
 
                 <NavLink 
-                    to={`/teacher-dashboard/absences/${user._id}`}
+                    to={`/teacher-dashboard/leaves/${user._id}`}
                     className={({ isActive }) => 
                         `flex items-center gap-3 p-3 rounded-lg transition-colors
                         ${isActive ? 'bg-teal-600 text-white shadow-md' : 'hover:bg-gray-700 text-gray-300'}`
